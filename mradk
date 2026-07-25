@@ -1,0 +1,585 @@
+--[[
+📜 LUX-ADK SCRIPT V2.0 (WindUI Edition - Fixed Speed Controls)
+🔒 Integrated with Modern WindUI Library & Key System
+--]]
+
+--======================================
+-- 1. الخدمات والمتغيرات الأساسية
+--======================================
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+local StarterGui = game:GetService("StarterGui")
+local RunService = game:GetService("RunService")
+local VirtualUser = game:GetService("VirtualUser")
+
+local player = Players.LocalPlayer
+local fileName = "lux_suggestions.json"
+local codesFileName = "lux_codes_v2.json"
+
+--======================================
+-- 2. نظام البريميوم والكودات
+--======================================
+local premiumWhitelist = {
+    ["ldl_160100"] = true,
+    ["rayan_58060"] = true,
+}
+
+local validCodes = {
+    ["AEROPOLO123"] = true,
+    ["KOKPOQWMNJK"] = true,
+    ["YUOPLMNADK"] = true,
+    ["SADKLOVEO9"] = true,
+    ["LKOLOROV16"] = true,
+    ["ADK3BESST6"] = true,
+    ["PETADKOP67"] = true
+}
+
+local codeData = {
+    usedCodes = {},
+    premiumUntil = 0
+}
+
+if readfile and isfile and isfile(codesFileName) then
+    pcall(function()
+        local decoded = HttpService:JSONDecode(readfile(codesFileName))
+        if type(decoded) == "table" then codeData = decoded end
+    end)
+end
+
+local function saveCodeData()
+    if writefile then
+        pcall(function() writefile(codesFileName, HttpService:JSONEncode(codeData)) end)
+    end
+end
+
+local function isPremiumActive()
+    if premiumWhitelist[player.Name] then return true end
+    if codeData.premiumUntil and os.time() < codeData.premiumUntil then return true end
+    return false
+end
+
+local isPremiumUser = isPremiumActive()
+
+-- إحداثيات العالم الثالث
+local world3Waypoints = {
+    Vector3.new(-1457, -161, -913),
+    Vector3.new(-1465, -160, -938),
+    Vector3.new(-1483, -135, -764),
+    Vector3.new(-1476, -87, -591),
+    Vector3.new(-1465, -62, -414),
+    Vector3.new(-1464, -57, -255),
+    Vector3.new(-1461, -90, -122),
+    Vector3.new(-1482, -56, -16)
+}
+
+--======================================
+-- 3. نظام التحقق والمفاتيح (Key System)
+--======================================
+local function KeySystemCheck()
+    if isPremiumUser then return true end
+    
+    local keyPassed = false
+    local discordLink = "https://discord.gg/C24M9pgsWb"
+    
+    local KeyGui = Instance.new("ScreenGui")
+    KeyGui.Name = "LuxKeySystem"
+    KeyGui.Parent = game.CoreGui
+    
+    local KeyFrame = Instance.new("Frame", KeyGui)
+    KeyFrame.Size = UDim2.new(0, 320, 0, 240)
+    KeyFrame.Position = UDim2.new(0.5, -160, 0.5, -120)
+    KeyFrame.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+    KeyFrame.Active = true
+    KeyFrame.Draggable = true
+    Instance.new("UICorner", KeyFrame).CornerRadius = UDim.new(0, 12)
+    
+    local Title = Instance.new("TextLabel", KeyFrame)
+    Title.Size = UDim2.new(1, 0, 0, 30)
+    Title.Position = UDim2.new(0, 0, 0, 10)
+    Title.Text = "🔑 نظام التحقق - LUX-ADK"
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.Font = Enum.Font.GothamBold
+    Title.TextSize = 14
+    Title.BackgroundTransparency = 1
+    
+    local SubTitle = Instance.new("TextLabel", KeyFrame)
+    SubTitle.Size = UDim2.new(1, 0, 0, 20)
+    SubTitle.Position = UDim2.new(0, 0, 0, 38)
+    SubTitle.Text = "المفتاح تجدونه بسيرفر الديسكورد 👇"
+    SubTitle.TextColor3 = Color3.fromRGB(255, 215, 0)
+    SubTitle.Font = Enum.Font.GothamMedium
+    SubTitle.TextSize = 11
+    SubTitle.BackgroundTransparency = 1
+    
+    local DiscordBtn = Instance.new("TextButton", KeyFrame)
+    DiscordBtn.Size = UDim2.new(0.85, 0, 0, 30)
+    DiscordBtn.Position = UDim2.new(0.075, 0, 0, 65)
+    DiscordBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    DiscordBtn.Text = discordLink
+    DiscordBtn.TextColor3 = Color3.fromRGB(88, 101, 242)
+    DiscordBtn.Font = Enum.Font.GothamBold
+    DiscordBtn.TextSize = 10
+    Instance.new("UICorner", DiscordBtn).CornerRadius = UDim.new(0, 6)
+    
+    DiscordBtn.MouseButton1Click:Connect(function()
+        if setclipboard then setclipboard(discordLink)
+        elseif toclipboard then toclipboard(discordLink) end
+        DiscordBtn.Text = "تم نسخ الرابط بنجاح! ✓"
+        task.wait(2)
+        DiscordBtn.Text = discordLink
+    end)
+    
+    local KeyInput = Instance.new("TextBox", KeyFrame)
+    KeyInput.Size = UDim2.new(0.85, 0, 0, 32)
+    KeyInput.Position = UDim2.new(0.075, 0, 0, 115)
+    KeyInput.PlaceholderText = "أدخل المفتاح هنا..."
+    KeyInput.TextColor3 = Color3.new(1, 1, 1)
+    KeyInput.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    KeyInput.Font = Enum.Font.GothamMedium
+    KeyInput.TextSize = 12
+    KeyInput.Text = ""
+    Instance.new("UICorner", KeyInput).CornerRadius = UDim.new(0, 6)
+    
+    local CheckBtn = Instance.new("TextButton", KeyFrame)
+    CheckBtn.Size = UDim2.new(0.85, 0, 0, 32)
+    CheckBtn.Position = UDim2.new(0.075, 0, 0, 160)
+    CheckBtn.Text = "تفعيل اللوحة"
+    CheckBtn.TextColor3 = Color3.new(1, 1, 1)
+    CheckBtn.Font = Enum.Font.GothamBold
+    CheckBtn.TextSize = 12
+    CheckBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+    Instance.new("UICorner", CheckBtn).CornerRadius = UDim.new(0, 6)
+    
+    CheckBtn.MouseButton1Click:Connect(function()
+        if KeyInput.Text == "dogsken1" or KeyInput.Text == "DOGSKEN1" then
+            keyPassed = true
+            KeyGui:Destroy()
+        else
+            CheckBtn.Text = "❌ مفتاح خاطئ!"
+            CheckBtn.BackgroundColor3 = Color3.fromRGB(150, 40, 40)
+            task.wait(1.5)
+            CheckBtn.Text = "تفعيل اللوحة"
+            CheckBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+        end
+    end)
+    
+    repeat task.wait(0.1) until keyPassed
+    return true
+end
+
+KeySystemCheck()
+
+--======================================
+-- 4. تحميل واجهة WindUI الفخمة
+--======================================
+local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua"))()
+
+local Window = WindUI:CreateWindow({
+    Title = "LUX-ADK V2.0 🚀",
+    Icon = "star",
+    Theme = "Dark",
+})
+
+-- إنشاء التبويبات (Tabs)
+local FarmTab = Window:Tab({ Title = "Farm & Speed", Icon = "zap" })
+local PremiumTab = Window:Tab({ Title = "VIP Premium", Icon = "crown" })
+local CodesTab = Window:Tab({ Title = "Codes", Icon = "key" })
+local NewsTab = Window:Tab({ Title = "News", Icon = "newspaper" })
+local SuggestTab = Window:Tab({ Title = "Suggest", Icon = "message-square" })
+
+--======================================
+-- 5. قسم الفارم والسرعات (Farm Tab)
+--======================================
+local farmEnabled = false
+local function startWorld3Farm()
+    while farmEnabled do
+        local character = player.Character
+        local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+        if rootPart then
+            for _, targetPos in ipairs(world3Waypoints) do
+                if not farmEnabled then break end
+                local distance = (rootPart.Position - targetPos).Magnitude
+                local tweenInfo = TweenInfo.new(distance / 220, Enum.EasingStyle.Linear)
+                local tween = TweenService:Create(rootPart, tweenInfo, {CFrame = CFrame.new(targetPos)})
+                tween:Play()
+                tween.Completed:Wait()
+            end
+            if farmEnabled then
+                task.wait(0.8)
+                repeat task.wait(0.1) until not farmEnabled or (rootPart.Position.Z < -800)
+            end
+        else task.wait(0.5) end
+        task.wait(0.1)
+    end
+end
+
+FarmTab:Toggle({
+    Title = "⚡ Auto Tween - World 3",
+    Value = false,
+    Callback = function(state)
+        farmEnabled = state
+        if state then task.spawn(startWorld3Farm) end
+    end
+})
+
+local antiAfkConnection = nil
+FarmTab:Toggle({
+    Title = "🛑 Anti AFK (منع الطرد)",
+    Value = false,
+    Callback = function(state)
+        if state then
+            antiAfkConnection = player.Idled:Connect(function()
+                VirtualUser:Button2Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame) task.wait(0.5)
+                VirtualUser:Button2Up(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+            end)
+        else
+            if antiAfkConnection then antiAfkConnection:Disconnect(); antiAfkConnection = nil end
+        end
+    end
+})
+
+local flightSpeed = 2
+local flying, bv, bg = false, nil, nil
+FarmTab:Toggle({
+    Title = "✈️ Toggle Fly Mode",
+    Value = false,
+    Callback = function(state)
+        flying = state
+        local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if flying and hrp then
+            if not bv then bv = Instance.new("BodyVelocity", hrp); bv.MaxForce = Vector3.new(9e9, 9e9, 9e9) end
+            if not bg then bg = Instance.new("BodyGyro", hrp); bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9) end
+            task.spawn(function()
+                while flying and hrp.Parent do
+                    bv.Velocity = workspace.CurrentCamera.CFrame.LookVector * (flightSpeed * 25)
+                    bg.CFrame = workspace.CurrentCamera.CFrame
+                    task.wait()
+                end
+            end)
+        else
+            if bv then bv:Destroy(); bv = nil end
+            if bg then bg:Destroy(); bg = nil end
+        end
+    end
+})
+
+local gmBasicConn, basicDangers = nil, {"kill", "lava", "laser", "spike"}
+local function clearBasicDanger(obj)
+    if obj:IsA("BasePart") then
+        local name = obj.Name:lower()
+        for _, kw in ipairs(basicDangers) do
+            if name:find(kw) then pcall(function() obj:Destroy() end) break end
+        end
+    end
+end
+
+FarmTab:Toggle({
+    Title = "🛡️ God Mode (Basic)",
+    Value = false,
+    Callback = function(state)
+        if state then
+            for _, obj in pairs(workspace:GetDescendants()) do clearBasicDanger(obj) end
+            gmBasicConn = workspace.DescendantAdded:Connect(clearBasicDanger)
+        else
+            if gmBasicConn then gmBasicConn:Disconnect() end
+        end
+    end
+})
+
+-- التحكم بالسرعة وقوة القفز (معدل ومضمون)
+local customWalkSpeed = 16
+local customJumpPower = 50
+
+FarmTab:Slider({
+    Title = "⚡ Walk Speed (سلايدر)",
+    Min = 16,
+    Max = 250,
+    Value = 16,
+    Callback = function(val)
+        customWalkSpeed = tonumber(val) or 16
+    end
+})
+
+FarmTab:Input({
+    Title = "⚡ Walk Speed (كتابة الرقم)",
+    Placeholder = "اكتب السرعة هنا (مثلاً: 50)...",
+    Callback = function(txt)
+        local num = tonumber(txt)
+        if num then customWalkSpeed = num end
+    end
+})
+
+FarmTab:Slider({
+    Title = "⚡ Jump Power (سلايدر)",
+    Min = 50,
+    Max = 400,
+    Value = 50,
+    Callback = function(val)
+        customJumpPower = tonumber(val) or 50
+    end
+})
+
+FarmTab:Input({
+    Title = "⚡ Jump Power (كتابة الرقم)",
+    Placeholder = "اكتب القفز هنا (مثلاً: 100)...",
+    Callback = function(txt)
+        local num = tonumber(txt)
+        if num then customJumpPower = num end
+    end
+})
+
+FarmTab:Slider({
+    Title = "⚡ Flight Speed",
+    Min = 1,
+    Max = 9,
+    Value = 2,
+    Callback = function(val) flightSpeed = tonumber(val) or 2 end
+})
+
+-- حلقة تطبيق السرعة والقفز المستمرة
+task.spawn(function()
+    while true do
+        task.wait(0.1)
+        local char = player.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.WalkSpeed = customWalkSpeed
+            hum.JumpPower = customJumpPower
+            hum.UseJumpPower = true
+        end
+    end
+end)
+
+--======================================
+-- 6. قسم البريميوم (VIP Premium)
+--======================================
+local gmAdvConn, advDangers = nil, {"tsunami", "wave", "water", "flood", "acid", "trap", "brick", "ball", "enemy", "zombie", "dummy", "npc", "killer", "hurt", "disaster"}
+local function clearAdvDanger(obj)
+    if obj:IsA("BasePart") or obj:IsA("Model") then
+        local name = obj.Name:lower()
+        for _, kw in ipairs(advDangers) do
+            if name:find(kw) then pcall(function() obj:Destroy() end) break end
+        end
+    end
+end
+
+PremiumTab:Toggle({
+    Title = "⭐ God Mode II (Anti-Tsunami)",
+    Value = false,
+    Callback = function(state)
+        if not isPremiumUser then
+            StarterGui:SetCore("SendNotification", {Title = "VIP Premium 🌟", Text = "هذه الميزة مقفلة للبريميوم فقط!", Duration = 3})
+            return
+        end
+        if state then
+            for _, obj in pairs(workspace:GetDescendants()) do clearAdvDanger(obj) end
+            gmAdvConn = workspace.DescendantAdded:Connect(clearAdvDanger)
+        else
+            if gmAdvConn then gmAdvConn:Disconnect() end
+        end
+    end
+})
+
+local autoWalkConn = nil
+PremiumTab:Toggle({
+    Title = "⭐ Auto Walk (Smart)",
+    Value = false,
+    Callback = function(state)
+        if not isPremiumUser then
+            StarterGui:SetCore("SendNotification", {Title = "VIP Premium 🌟", Text = "هذه الميزة مقفلة للبريميوم فقط!", Duration = 3})
+            return
+        end
+        if state then
+            autoWalkConn = RunService.RenderStepped:Connect(function()
+                local char = player.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 then
+                    local camLook = workspace.CurrentCamera.CFrame.LookVector
+                    local moveDir = Vector3.new(camLook.X, 0, camLook.Z).Unit
+                    if moveDir.Magnitude > 0 then hum:Move(moveDir, false) end
+                end
+            end)
+        else
+            if autoWalkConn then autoWalkConn:Disconnect() end
+        end
+    end
+})
+
+local airPart = Instance.new("Part")
+airPart.Size = Vector3.new(7, 1, 7)
+airPart.Transparency = 0.5
+airPart.Color = Color3.fromRGB(0, 255, 255)
+airPart.Material = Enum.Material.Neon
+airPart.Anchored = true
+airPart.CanCollide = true
+
+local airWalkConn = nil
+PremiumTab:Toggle({
+    Title = "⭐ Air Walk (مشي في الهواء)",
+    Value = false,
+    Callback = function(state)
+        if not isPremiumUser then
+            StarterGui:SetCore("SendNotification", {Title = "VIP Premium 🌟", Text = "هذه الميزة مقفلة للبريميوم فقط!", Duration = 3})
+            return
+        end
+        if state then
+            airPart.Parent = workspace
+            airWalkConn = RunService.RenderStepped:Connect(function()
+                local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then airPart.CFrame = hrp.CFrame * CFrame.new(0, -3.5, 0) end
+            end)
+        else
+            if airWalkConn then airWalkConn:Disconnect() end
+            airPart.Parent = nil
+        end
+    end
+})
+
+local infiniteJumpActive = false
+PremiumTab:Toggle({
+    Title = "⭐ Infinite Jump (قفز لانهائي)",
+    Value = false,
+    Callback = function(state)
+        if not isPremiumUser then
+            StarterGui:SetCore("SendNotification", {Title = "VIP Premium 🌟", Text = "هذه الميزة مقفلة للبريميوم فقط!", Duration = 3})
+            return
+        end
+        infiniteJumpActive = state
+    end
+})
+
+UserInputService.JumpRequest:Connect(function()
+    if infiniteJumpActive and player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
+        player.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+local noclipActive = false
+PremiumTab:Toggle({
+    Title = "⭐ Noclip (اختراق الجدران)",
+    Value = false,
+    Callback = function(state)
+        if not isPremiumUser then
+            StarterGui:SetCore("SendNotification", {Title = "VIP Premium 🌟", Text = "هذه الميزة مقفلة للبريميوم فقط!", Duration = 3})
+            return
+        end
+        noclipActive = state
+    end
+})
+
+RunService.Stepped:Connect(function()
+    if noclipActive and player.Character then
+        for _, part in pairs(player.Character:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide then part.CanCollide = false end
+        end
+    end
+end)
+
+PremiumTab:Button({
+    Title = "🗑️ Delete Diamonds & Lag Junk",
+    Callback = function()
+        local count = 0
+        local junkNames = {"diamond", "gem", "crystal", "coin", "lag", "mesh", "effect"}
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") or obj:IsA("MeshPart") or obj:IsA("Decal") or obj:IsA("Texture") then
+                local name = obj.Name:lower()
+                for _, kw in ipairs(junkNames) do
+                    if name:find(kw) then pcall(function() obj:Destroy() count = count + 1 end) break end
+                end
+            end
+        end
+        StarterGui:SetCore("SendNotification", {Title = "Anti-Lag", Text = "تم تنظيف " .. count .. " من جزيئات اللاق!", Duration = 3})
+    end
+})
+
+--======================================
+-- 7. قسم الكودات (Codes Tab)
+--======================================
+local inputCodeText = ""
+CodesTab:Input({
+    Title = "أدخل كود البريميوم",
+    Placeholder = "أدخل الكود هنا...",
+    Callback = function(txt)
+        inputCodeText = txt
+    end
+})
+
+CodesTab:Button({
+    Title = "تفعيل الكود 🎁",
+    Callback = function()
+        local inputCode = string.upper(string.gsub(inputCodeText, "%s+", ""))
+        if inputCode == "" then
+            StarterGui:SetCore("SendNotification", {Title = "تنبيه", Text = "⚠️ يرجى كتابة الكود أولاً!", Duration = 3})
+            return
+        end
+
+        if not validCodes[inputCode] then
+            StarterGui:SetCore("SendNotification", {Title = "خطأ", Text = "❌ الكود غير صحيح!", Duration = 3})
+            return
+        end
+
+        if codeData.usedCodes[inputCode] then
+            StarterGui:SetCore("SendNotification", {Title = "خطأ", Text = "❌ تم استخدام هذا الكود سابقاً!", Duration = 3})
+            return
+        end
+
+        codeData.usedCodes[inputCode] = true
+        local currentTime = os.time()
+        local currentExpiry = (codeData.premiumUntil and codeData.premiumUntil > currentTime) and codeData.premiumUntil or currentTime
+        codeData.premiumUntil = currentExpiry + (7 * 24 * 60 * 60)
+        saveCodeData()
+
+        isPremiumUser = true
+        StarterGui:SetCore("SendNotification", {Title = "مبروك! 🌟", Text = "🎉 تم تفعيل البريميوم لمدة 7 أيام بنجاح!", Duration = 5})
+    end
+})
+
+--======================================
+-- 8. قسم الأخبار (News Tab)
+--======================================
+local newsList = {
+    "🚀 تم إطلاق التحديث الجديد V2.0 بـ WindUI!",
+    "🎁 إضافة نظام الكودات المخصص لمنح اشتراك بريميوم 7 أيام.",
+    "💬 إضافة قائمة الأخبار الجديدة لمتابعة التحديثات.",
+    "🔗 تغيير رابط سيرفر الديسكورد للرابط الجديد الرسمي.",
+    "⚡ تحسين وتطوير أداء السرعات والتنقل المباشر (Tween)."
+}
+
+for _, newsText in ipairs(newsList) do
+    NewsTab:Button({
+        Title = newsText,
+        Callback = function() end
+    })
+end
+
+--======================================
+-- 9. قسم الاقتراحات (Suggest Tab)
+--======================================
+local suggestText = ""
+SuggestTab:Input({
+    Title = "اكتب اقتراحك",
+    Placeholder = "اكتب اقتراحك هنا...",
+    Callback = function(txt)
+        suggestText = txt
+    end
+})
+
+SuggestTab:Button({
+    Title = "إرسال وحفظ الاقتراح 💬",
+    Callback = function()
+        if suggestText ~= "" then
+            local activeSuggestions = {}
+            if readfile and isfile and isfile(fileName) then
+                pcall(function() activeSuggestions = HttpService:JSONDecode(readfile(fileName)) end)
+            end
+            table.insert(activeSuggestions, {name = player.Name, text = suggestText})
+            if writefile then
+                pcall(function() writefile(fileName, HttpService:JSONEncode(activeSuggestions)) end)
+            end
+            StarterGui:SetCore("SendNotification", {Title = "تم الإرسال", Text = "تم حفظ اقتراحك بنجاح! ✓", Duration = 3})
+        end
+    end
+})
+
